@@ -66,6 +66,8 @@ pip install -U qwen-asr peft torch
 
 ### 2. 使用合并后的完整模型推理
 
+调用 `transcribe` 时保持默认 `language=None`，由模型直接输出 `language Minnan<asr_text>...` 协议结果：
+
 ```python
 import torch
 from qwen_asr import Qwen3ASRModel
@@ -84,7 +86,7 @@ print(results[0].text)
 
 ### 3. 在基座模型上加载 LoRA 适配器
 
-先下载基座模型 [ASLP-lab/CN-MultiDialect-ASR](https://github.com/ASLP-lab/CN-MultiDialect-ASR)，再将 `adapter_model.safetensors` 与本仓库 `adapter/` 目录中的配置文件放在同一目录后加载：
+先下载基座模型 [ASLP-lab/CN-MultiDialect-ASR](https://github.com/ASLP-lab/CN-MultiDialect-ASR)，再将 `adapter_model.safetensors` 与本仓库 `adapter/` 目录中的配置文件放在同一目录后加载并合并：
 
 ```python
 import torch
@@ -96,7 +98,10 @@ base_wrapper = Qwen3ASRModel.from_pretrained(
     dtype=torch.bfloat16,
     device_map="cuda:0",
 )
-base_wrapper.model = PeftModel.from_pretrained(base_wrapper.model, "./adapter")
+base_wrapper.model = PeftModel.from_pretrained(
+    base_wrapper.model,
+    "./adapter",
+).merge_and_unload()
 
 results = base_wrapper.transcribe(audio="path/to/audio.wav")
 print(results[0].text)
